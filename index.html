@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Relâmpago">
+<meta name="apple-mobile-web-app-title" content="Bolão">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -310,6 +310,7 @@ if(standalone()){const b=$('[data-act=inst]');if(b)b.hidden=true}
 try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(x){}
 const TOUR=[
  {t:'Bem-vindo! ⚡',x:'Este app organiza as rodadas do bolão e monta a lista pronta para o WhatsApp. Em 1 minuto eu mostro o principal.'},
+ {s:'.hbtns',t:'Botões do topo',x:'? abre este passo a passo de novo. 📲 coloca o app na tela inicial do celular, como um aplicativo (depois de instalado, esse botão some). 🌙 alterna entre tema claro e escuro.'},
  {s:'.tabs',t:'As 4 abas',x:'Rodada: onde você lança os pagamentos. Cadastros: participantes, produtos e texto. Histórico: balanço do mês. Backup: cópia de segurança dos dados.'},
  {tab:'rodada',s:'.chips',need:'form',t:'Abrir uma rodada',x:'Toque nos produtos que vão ser jogados. Cada um ganha um bloco para sigla e prêmio — o prêmio é em milhões: 100 = R$ 100 milhões.'},
  {tab:'rodada',s:'[data-act=fsave]',need:'form',t:'Tudo pronto?',x:'Confira cota, dia e hora e toque aqui. Todos da lista fixa entram com 1 cota.'},

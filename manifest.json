@@ -1,6 +1,6 @@
 {
   "name": "Bolão Relâmpago",
-  "short_name": "Relâmpago",
+  "short_name": "Bolão",
   "description": "Organiza as rodadas do Bolão Relâmpago e gera a lista pronta para o WhatsApp.",
   "lang": "pt-BR",
   "start_url": "./",
