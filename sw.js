@@ -1,6 +1,6 @@
 // Bolão Relâmpago — service worker
 // Ao publicar uma versão nova, troque o número abaixo (v1 → v2 ...).
-const VERSAO = 'relampago-v5';
+const VERSAO = 'relampago-v6';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 self.addEventListener('install', e => {
