@@ -105,6 +105,7 @@ label.f input{margin-top:4px;color:var(--ink)}
 :root[data-mode=dark] .hero button:not(.btn-volt){background:#ffffff1a;border-color:#ffffff40}
 :root[data-mode=dark] .card.hero{background:radial-gradient(140% 120% at 100% 0%,#5566ff 0%,#3326b8 50%,#1d1660 100%);border:0;box-shadow:0 0 0 1px #ffffff1f,0 14px 40px #3d4bf238}
 :root[data-mode=dark] .st.pd{border-color:#3a3f66}
+.st.pd.qp{cursor:pointer;border:1.5px solid var(--pri);color:var(--pri);background:var(--pri2);padding:6px 12px}
 .hero{background:radial-gradient(140% 120% at 100% 0%,#5566ff 0%,#3326b8 50%,var(--deep) 100%);color:#fff;border:0;box-shadow:0 14px 34px #2b23a040}
 .hero .mute{color:#ffffffb3}.hero .pp{border-color:#ffffff33}
 .hero button{background:#ffffff1f;color:#fff;border-color:#ffffff40}.hero .btn-volt{background:var(--volt);color:#2a2100;border-color:var(--volt)}
@@ -317,7 +318,7 @@ function vSheet(){
    <button data-act="hedit">✎ Editar texto do aviso</button>
    <div class="grid2"><button class="btn-main" data-act="copy">Copiar tudo</button><button data-act="copyList">Só a lista</button></div>`;
 }
-const VERSAO_APP='v6';
+const VERSAO_APP='v7';
 let instEv=null;
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(x){return false}};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -331,7 +332,7 @@ const TOUR=[
  {tab:'rodada',s:'.chips',need:'form',t:'Abrir uma rodada',x:'Toque nos produtos que vão ser jogados. Cada um ganha um bloco para sigla e prêmio — o prêmio é em milhões: 100 = R$ 100 milhões.'},
  {tab:'rodada',s:'[data-act=fsave]',need:'form',t:'Tudo pronto?',x:'Confira cota, dia e hora e toque aqui. Todos da lista fixa entram com 1 cota.'},
  {tab:'rodada',s:'.hero',t:'Resumo da rodada',x:'Aqui aparecem o valor arrecadado, as cotas de cada produto, quantos já pagaram e o tempo até encerrar.'},
- {tab:'rodada',s:'#lista',t:'Chegou um comprovante?',x:'Toque no nome, ajuste as cotas com + e −, confira o valor com o Pix e toque em Confirmar ✅. Pessoa nova? Digite o nome na busca e toque em Adicionar.'},
+ {tab:'rodada',s:'#lista',t:'Chegou um comprovante?',x:'Pagou 1 cota? Toque direto em "Marcar pago" e pronto, vira ✅. Pagou mais? Toque no nome, ajuste com + e −, confira com o Pix e toque em Confirmar ✅. Pessoa nova? Digite o nome na busca e toque em Adicionar.'},
  {tab:'rodada',s:'.card .seg',t:'Quem não pagou',x:'Escolha como aparece na lista: nome sem ✅ (na abertura), ❌❌❌❌ ou some da lista e a numeração se ajusta.'},
  {tab:'rodada',s:'#dock',t:'Mandar para o grupo',x:'"Copiar para o WhatsApp" copia a mensagem completa — é só colar no grupo. "👁 Prévia" mostra antes e deixa editar o texto do aviso.'},
  {tab:'rodada',s:'[data-act=close]',t:'Fim da rodada',x:'Depois do prazo, toque em Encerrar rodada (confirma com um segundo toque). Ela vai para o Histórico com o balanço.'},
@@ -417,7 +418,7 @@ function vLista(){
   let h=ql&&!exact?`<button class="btn-main" style="margin-top:10px" data-act="add">+ Adicionar "${esc(q.trim())}" à rodada e à lista fixa</button>`:'';
   h+=`<div class="list">${rows.map(({e,i})=>`<div class="it"><button class="ih" data-act="open" data-id="${e.id}" aria-expanded="${open===e.id}">
    <span class="num">${p2(i+1)}</span><span><span class="nm">${esc(e.name)}</span><br><span class="nt">${nota(e.q,r.prods)} · ${brl(valor(r,e))}</span></span>
-   <span class="st ${e.ok?'ok':'pd'}">${e.ok?'✅ Pago':'Pendente'}</span></button>${open===e.id?vEd(e):''}</div>`).join('')||'<p class="mute" style="padding:14px;margin:0">Ninguém com esse nome.</p>'}</div>`;
+   ${e.ok?'<span class="st ok">✅ Pago</span>':`<span class="st pd qp" data-act="qpay" data-id="${e.id}" role="button" aria-label="Marcar ${esc(e.name)} como pago">Marcar pago</span>`}</button>${open===e.id?vEd(e):''}</div>`).join('')||'<p class="mute" style="padding:14px;margin:0">Ninguém com esse nome.</p>'}</div>`;
   return h;
 }
 function vEd(e){
@@ -546,6 +547,7 @@ document.addEventListener('click',ev=>{
   case 'modo':r.modo=el.dataset.v;save();break;
   case 'open':open=open===id?null:id;part();return;
   case 'inc':case 'dec':{const e=ent(id);e.q[i]=Math.max(0,e.q[i]+(a==='inc'?1:-1));save();part();return}
+  case 'qpay':{const e=ent(id);if(!e.q.some(Boolean))e.q=r.prods.map(()=>1);e.ok=true;if(open===id)open=null;save();part();toast(`${e.name} ✅ ${nota(e.q,r.prods)} · ${brl(valor(r,e))}`);return}
   case 'pay':{const e=ent(id);if(!e.q.some(Boolean)){toast('Coloque pelo menos 1 cota');return}e.ok=true;open=null;q='';save();toast(`${e.name} ✅`);render();return}
   case 'unpay':ent(id).ok=false;save();part();return;
   case 'rm':{if(!confirmBtn(el))return;const x=ent(id);r.out=r.out||[];if(x&&!r.out.includes(low(x.name)))r.out.push(low(x.name));r.e=r.e.filter(e=>e.id!==id);open=null;save();part();return}
