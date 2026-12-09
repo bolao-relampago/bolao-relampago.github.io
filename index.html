@@ -131,6 +131,15 @@ label.f input{margin-top:4px;color:var(--ink)}
 .chk{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:15px;font-weight:600;color:var(--pri);min-height:40px;cursor:pointer}
 .chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--fill);flex:none}
 input:disabled{opacity:.55;background:var(--bg)!important;cursor:not-allowed}
+.lerbtn{flex:none;min-height:44px;font-size:12.5px;line-height:1.15;padding:4px 10px;color:var(--pri);border-color:var(--pri);background:var(--pri2)}
+.cprev{max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:center}
+.cprev img,.cprev canvas{max-width:100%;display:block;margin:0 auto}
+.cres{padding:12px 14px;border-radius:14px;background:var(--pri2)}
+.cres b.v{font-family:Outfit,sans-serif;font-size:20px}
+.cpick{max-height:28vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.cpick button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;text-align:left;min-height:44px}
+.cpick button.on{background:var(--pri2);color:var(--pri)}
+.prog{height:8px;border-radius:9px;background:var(--line);overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--fill);transition:width .2s}
 .rod{text-align:center;color:var(--mute);font-size:13px;padding:28px 16px 12px}
 .tour{position:fixed;inset:0;z-index:20}.tour[hidden]{display:none}
 .spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px #0a0b1ab8,0 0 0 3px var(--volt);transition:all .3s ease;pointer-events:none}
@@ -205,6 +214,8 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <button data-act="prev">👁 Prévia</button>
 </div></div>
 <div class="sheet" id="sheet" hidden data-act="shut"><div class="in" role="dialog" aria-label="Prévia da mensagem" id="sheetIn"></div></div>
+<input type="file" id="compFile" accept="application/pdf,image/*" hidden>
+<div class="sheet" id="compS" hidden data-act="cshut"><div class="in" role="dialog" aria-label="Comprovante" id="compIn"></div></div>
 <div class="sheet" id="instS" hidden data-act="ishut"><div class="in" role="dialog" aria-label="Colocar na tela inicial">
   <div class="row" style="justify-content:space-between"><h3 style="font-size:20px">📲 Colocar na tela inicial</h3><button data-act="ishut" aria-label="Fechar">✕</button></div>
   <p class="mute" style="margin:0">Assim o app abre com um toque, como um aplicativo. Os celulares não deixam um site criar o atalho sozinho, mas são só 3 passos:</p>
@@ -318,7 +329,7 @@ function vSheet(){
    <button data-act="hedit">✎ Editar texto do aviso</button>
    <div class="grid2"><button class="btn-main" data-act="copy">Copiar tudo</button><button data-act="copyList">Só a lista</button></div>`;
 }
-const VERSAO_APP='v7';
+const VERSAO_APP='v8';
 let instEv=null;
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(x){return false}};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -332,7 +343,7 @@ const TOUR=[
  {tab:'rodada',s:'.chips',need:'form',t:'Abrir uma rodada',x:'Toque nos produtos que vão ser jogados. Cada um ganha um bloco para sigla e prêmio — o prêmio é em milhões: 100 = R$ 100 milhões.'},
  {tab:'rodada',s:'[data-act=fsave]',need:'form',t:'Tudo pronto?',x:'Confira cota, dia e hora e toque aqui. Todos da lista fixa entram com 1 cota.'},
  {tab:'rodada',s:'.hero',t:'Resumo da rodada',x:'Aqui aparecem o valor arrecadado, as cotas de cada produto, quantos já pagaram e o tempo até encerrar.'},
- {tab:'rodada',s:'#lista',t:'Chegou um comprovante?',x:'Pagou 1 cota? Toque direto em "Marcar pago" e pronto, vira ✅. Pagou mais? Toque no nome, ajuste com + e −, confira com o Pix e toque em Confirmar ✅. Pessoa nova? Digite o nome na busca e toque em Adicionar.'},
+ {tab:'rodada',s:'#lista',t:'Chegou um comprovante?',x:'Pagou 1 cota? Toque direto em "Marcar pago" e pronto, vira ✅. Pagou mais? Toque no nome, ajuste com + e −, confira com o Pix e toque em Confirmar ✅. Recebeu o comprovante no WhatsApp? Segure nele → Compartilhar → Bolão ⚡ (ou use 📄 Ler comprovante) e o app sugere quem pagou.'},
  {tab:'rodada',s:'.card .seg',t:'Quem não pagou',x:'Escolha como aparece na lista: nome sem ✅ (na abertura), ❌❌❌❌ ou some da lista e a numeração se ajusta.'},
  {tab:'rodada',s:'#dock',t:'Mandar para o grupo',x:'"Copiar para o WhatsApp" copia a mensagem completa — é só colar no grupo. "👁 Prévia" mostra antes e deixa editar o texto do aviso.'},
  {tab:'rodada',s:'[data-act=close]',t:'Fim da rodada',x:'Depois do prazo, toque em Encerrar rodada (confirma com um segundo toque). Ela vai para o Histórico com o balanço.'},
@@ -364,6 +375,83 @@ function tourGo(i){
 }
 function tourEnd(){$('#tour').hidden=true;tI=-1;try{localStorage.setItem('bolao-relampago-tour','1')}catch(x){}if(tTab){tab=tTab;tTab=null;render()}}
 window.addEventListener('resize',()=>{if(tI>=0)tourGo(tI)});
+/* ---------- leitura de comprovante (v8) ---------- */
+const semAc=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const LBL=/^(nome|cpf|cnpj|institui|banco|ag[eê]ncia|conta|chave|tipo|valor|data|id|e2e|situa|documento|autentica|informa|dados|recebedor|favorecido|destino|para|pagador|origem|remetente|de$|quem)/i;
+function nomeDepois(L,i){for(let k=i;k<Math.min(i+6,L.length);k++){let l=L[k].trim();if(k===i){const m=l.match(/^[^:]{1,30}:\s*(.+)$/);if(!m)continue;l=m[1].trim()}l=l.replace(/^nome\s*:?\s*/i,'').trim();if(!l||LBL.test(l))continue;if(/[0-9*•]{3}/.test(l)||l.length<3)continue;if(!/^[A-Za-zÀ-ÿ.' ]+$/.test(l))continue;let n=l;const pr=(L[k+1]||'').trim();if(/^[A-Za-zÀ-ÿ]{2,}$/.test(pr)&&!LBL.test(pr))n+=' '+pr;return n.replace(/\s+/g,' ').trim()}return ''}
+function lerTexto(txt){const L=txt.split(/\r?\n/).map(l=>l.replace(/\s{2,}/g,'  ').trim()).filter(Boolean);let pg='';const iF=L.findIndex(l=>/favorecido/i.test(l));
+  for(let i=0;i<L.length;i++){const m=L[i].match(/^cliente\s*:\s*(.+)$/i);if(m&&(iF<0||i<iF)&&!pg)pg=m[1].trim()}
+  if(!pg){const i=L.findIndex(l=>/^(pagador|origem|remetente|quem pagou|dados do pagador|de\s*:|de$)/i.test(l));if(i>=0)pg=nomeDepois(L,i)}
+  let v=0;const vm=txt.match(/valor\s*:?\s*(?:R\$)?\s*([\d.]+,\d{2})/i)||txt.match(/R\$\s*([\d.]+,\d{2})/);if(vm)v=parseFloat(vm[1].replace(/\./g,'').replace(',','.'));
+  return{pagador:pg,valor:v}}
+const chaveNome=s=>semAc(s).replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();
+function casar(pg,nomes){const p=chaveNome(pg);if(!p)return{nomes:[],certeza:false};S.alias=S.alias||{};
+  if(S.alias[p]&&nomes.includes(S.alias[p]))return{nomes:[S.alias[p]],certeza:true,lembrado:true};
+  const tp=p.split(' ').filter(t=>t.length>=3),ok=[];
+  const lev=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 9;let d=0,i=0,j=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return 9;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)};
+  const parecido=t=>tp.some(x=>x===t||(t.length>=4&&lev(x,t)<=1));
+  for(const n of nomes){const tn=chaveNome(n).split(' ').filter(t=>t.length>=3);if(tn.length&&tn.every(t=>tp.includes(t)))ok.push({n,s:2});else if(tn.some(t=>tp.includes(t))||tn.some(parecido))ok.push({n,s:1})}
+  ok.sort((a,b)=>b.s-a.s);return{nomes:ok.filter(x=>x.s===(ok[0]||{}).s).map(x=>x.n),certeza:(ok[0]||{}).s===2}}
+const carregar=src=>new Promise((ok,er)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>er(new Error('Não consegui carregar '+src));document.head.appendChild(s)});
+let C=null;
+function cStatus(msg,pct){const el=$('#cst');if(el)el.textContent=msg;const b=$('#cbar');if(b)b.style.width=(pct||0)+'%'}
+async function ocr(img){cStatus('Preparando o leitor de imagem (na 1ª vez baixa uns 6 MB)…',5);
+  await carregar('lib/tesseract.min.js');
+  const w=await Tesseract.createWorker('por',1,{workerPath:'lib/worker.min.js',corePath:'lib/',langPath:'lib/lang',workerBlobURL:false,
+    logger:m=>{if(m.status==='recognizing text')cStatus('Lendo a imagem…',30+Math.round(m.progress*70));else if(/load/.test(m.status))cStatus('Preparando o leitor…',5+Math.round((m.progress||0)*25))}});
+  const r=await w.recognize(img);await w.terminate();return r.data.text}
+async function abrirComprovante(blob,nome){
+  if(!S.cur){toast('Abra uma rodada antes de ler comprovantes');return}
+  tab='rodada';form=null;render();
+  C={blob,nome:nome||'',lido:null,cand:[],esc:null,busca:''};
+  $('#compIn').innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="font-size:20px">Comprovante</h3><button data-act="cshut" aria-label="Fechar">✕</button></div>
+   <div class="cprev" id="cprev"></div><div id="cbody"><p class="mute" id="cst" style="margin:0">Lendo o comprovante…</p><div class="prog"><i id="cbar"></i></div></div>`;
+  $('#compS').hidden=false;
+  try{
+    let txt='';const pv=$('#cprev');
+    if(/pdf/i.test(blob.type)||/\.pdf$/i.test(C.nome)){
+      cStatus('Abrindo o PDF…',10);await carregar('lib/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+      const doc=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise,pg=await doc.getPage(1);
+      const tc=await pg.getTextContent();let lines=[],last=null,cur='';
+      for(const it of tc.items){const y=it.transform?Math.round(it.transform[5]):0;if(last!==null&&Math.abs(y-last)>2){lines.push(cur);cur=''}cur+=(cur&&it.str?' ':'')+it.str;last=y;if(it.hasEOL){lines.push(cur);cur='';last=null}}
+      lines.push(cur);txt=lines.join('\n');
+      const vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      await pg.render({canvasContext:cx,viewport:vp}).promise;pv.appendChild(cv);
+      if(txt.replace(/\s/g,'').length<30)txt=await ocr(cv);
+    }else{
+      const url=URL.createObjectURL(blob),im=new Image();im.src=url;pv.appendChild(im);await im.decode().catch(()=>{});
+      const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0);
+      txt=await ocr(cv);
+    }
+    C.lido=lerTexto(txt);
+  }catch(err){C.lido={pagador:'',valor:0,erro:String(err&&err.message||err)}}
+  const nomes=S.cur.e.map(e=>e.name),m=casar(C.lido.pagador,nomes);C.cand=m.nomes;C.certeza=m.certeza;C.lembrado=m.lembrado;C.esc=m.nomes.length===1?m.nomes[0]:null;
+  vComp();
+}
+function cotasDe(r,v){if(!(v>0))return null;const s=umCada(r);const n=v/s;if(Math.abs(n-Math.round(n))<.01&&Math.round(n)>=1)return r.prods.map(()=>Math.round(n));
+  if(r.prods.length===1)return null;return null}
+function vComp(){const r=S.cur,L=C.lido||{},e=C.esc?r.e.find(x=>x.name===C.esc):null,q=cotasDe(r,L.valor);
+  const qtxt=q?`${nota(q,r.prods)} · ${brl(q.reduce((a,n,i)=>a+n*cotaOf(r,i),0))}`:'';
+  const lista=r.e.filter(x=>!C.busca||chaveNome(x.name).includes(chaveNome(C.busca))).sort((a,b)=>(a.ok-b.ok)||abc(a,b));
+  $('#cbody').innerHTML=`<div class="cres">
+    ${L.erro?`<p style="margin:0">Não consegui ler este arquivo. Escolha a pessoa na lista abaixo.</p>`:`<div class="pp" style="border:0"><span>Pagador</span><b>${esc(L.pagador||'não encontrado')}</b></div><div class="pp" style="border:0"><span>Valor</span><b>${L.valor?brl(L.valor):'não encontrado'}</b></div>`}
+    ${e?`<div style="margin-top:8px"><span class="mute">Participante</span><br><b class="v">${esc(e.name)}</b> ${q?`<span class="mute">→ ${qtxt}</span>`:`<span class="mute">→ ajuste as cotas depois</span>`}
+      ${e.ok?`<p style="margin:6px 0 0;color:var(--red);font-size:14px">⚠️ ${esc(e.name)} já estava marcado como pago (${nota(e.q,r.prods)}).</p>`:''}
+      ${C.certeza||C.lembrado?'':`<p style="margin:6px 0 0;font-size:14px" class="mute">Confira se é a pessoa certa.</p>`}
+      ${L.pagador&&(C.manual||!C.certeza)&&!C.lembrado&&chaveNome(L.pagador)!==chaveNome(e.name)?`<p style="margin:6px 0 0;font-size:13.5px" class="mute">O app vai lembrar que <b>${esc(L.pagador)}</b> é ${esc(e.name)}.</p>`:''}</div>`
+    :`<p style="margin:8px 0 0">${C.cand.length>1?'Encontrei mais de uma pessoa possível. Toque na certa:':'Não reconheci o nome. Toque na pessoa certa:'}</p>`}
+  </div>
+  ${e?`<div class="grid2"><button class="btn-main" data-act="cok">${q?(e.ok?'Atualizar ✅':'Confirmar ✅'):'Ajustar cotas'}</button><button data-act="ctroca">Outra pessoa</button></div>`:''}
+  ${e&&!C.troca?'':`<input id="cbusca" placeholder="Buscar participante" value="${esc(C.busca)}" autocomplete="off">
+  <div class="cpick">${lista.map(x=>`<button data-act="cesc" data-v="${esc(x.name)}" class="${C.cand.includes(x.name)?'on':''}"><span>${esc(x.name)}</span><span class="mute">${x.ok?'✅ pago':C.cand.includes(x.name)?'sugestão':''}</span></button>`).join('')||`<p class="mute" style="padding:10px;margin:0">Ninguém com esse nome na rodada.</p>`}</div>`}`;
+}
+function cConfirma(){const r=S.cur,L=C.lido||{},e=r.e.find(x=>x.name===C.esc);if(!e)return;
+  if(L.pagador&&(C.manual||!C.certeza)){S.alias=S.alias||{};const k=chaveNome(L.pagador);if(k&&k!==chaveNome(e.name))S.alias[k]=e.name}
+  const q=cotasDe(r,L.valor);$('#compS').hidden=true;
+  if(!q){save();open=e.id;render();toast('Ajuste as cotas com + e − e toque em Confirmar ✅');const el=document.querySelector(`[data-id="${e.id}"].ih`);if(el)el.scrollIntoView({block:'center'});C=null;return}
+  e.q=q;e.ok=true;save();render();toast(`${e.name} ✅ ${nota(e.q,r.prods)} · ${brl(valor(r,e))}`);C=null}
+
+async function compartilhado(){try{const c=await caches.open('relampago-share'),res=await c.match('./compartilhado');if(!res)return;await c.delete('./compartilhado');const b=await res.blob();const nome=decodeURIComponent(res.headers.get('x-nome')||'');abrirComprovante(b,nome)}catch(x){}}
 const plat=v=>{$('#stAnd').hidden=v!=='and';$('#stIos').hidden=v!=='ios';$('#ipAnd').setAttribute('aria-pressed',v==='and');$('#ipIos').setAttribute('aria-pressed',v==='ios')};
 const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
 const openSheet=()=>{$('#sheetIn').innerHTML=vSheet();$('#sheet').hidden=false};
@@ -407,7 +495,7 @@ function vRodada(){
    <div class="seg" style="margin-top:10px">${[['sem','Nome sem ✅'],['x','❌❌❌❌'],['ocultar','Some da lista']].map(([v,l])=>`<button data-act="modo" data-v="${v}" aria-pressed="${r.modo===v}">${l}</button>`).join('')}</div>
    <p class="mute" style="margin:8px 0 0">Na abertura use "Nome sem ✅"; no fechamento, troque para ❌ ou "Some da lista" (renumera sozinho).</p>
   </section>
-  <div class="row" style="margin-top:14px"><input id="busca" placeholder="Buscar ou adicionar participante" value="${esc(q)}" autocomplete="off"></div>
+  <div class="row" style="margin-top:14px;flex-wrap:nowrap"><input id="busca" placeholder="Buscar ou adicionar participante" value="${esc(q)}" autocomplete="off"><button class="lerbtn" data-act="lercomp" aria-label="Ler comprovante">📄 Ler<br>comprovante</button></div>
   <div id="lista"></div>`;
 }
 
@@ -447,7 +535,9 @@ function vBase(){
    <p class="mute" style="margin:0 0 8px">${S.base.length} participantes · digitar no campo também filtra a lista</p><div class="grid2"><input id="novo" placeholder="Nome" autocomplete="off"><button class="btn-main" data-act="badd">Adicionar</button></div></section>
    <div class="list">${S.base.map((b,i)=>`<div class="it brow"><span class="num">${p2(i+1)}</span><span class="nm">${esc(b.name)}</span>
    <span class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn-danger" data-act="brm" data-id="${b.id}" aria-label="Remover ${esc(b.name)}">✕</button></span>
-</div>`).join('')}</div>`;
+</div>`).join('')}</div>
+   ${Object.keys(S.alias||{}).length?`<section class="card" style="margin-top:22px"><h2 style="font-size:22px">Nomes de Pix lembrados</h2><p class="mute" style="margin:6px 0 10px">Quando o nome no comprovante é diferente do nome na lista, o app guarda aqui e reconhece nas próximas vezes.</p>
+   <div class="plist">${Object.entries(S.alias).map(([k,v])=>`<div class="prow"><span><b>${esc(k.toUpperCase())}</b><br><span class="nt">é ${esc(v)}</span></span><button class="btn-danger" data-act="adel" data-v="${esc(k)}" aria-label="Esquecer">✕</button></div>`).join('')}</div></section>`:''}`;
 }
 
 function vHist(){
@@ -501,6 +591,7 @@ const usual=n=>(S.base.find(b=>b.name===n)||{}).usual||1;
 document.addEventListener('input',ev=>{
   const t=ev.target;
   if(t.id==='hmSel'){hm=t.value;render();return}
+  if(t.id==='cbusca'&&C){C.busca=t.value;const pos=t.selectionStart;vComp();const nb=$('#cbusca');if(nb){nb.focus();try{nb.setSelectionRange(pos,pos)}catch(x){}}return}
   if(t.id==='busca'){q=t.value;part();return}
   if(t.id==='novo'){const v=t.value.trim().toLowerCase();document.querySelectorAll('.brow').forEach(r=>r.hidden=!!v&&!r.querySelector('.nm').textContent.toLowerCase().includes(v));return}
   if(t.id==='tplTxt'){
@@ -515,6 +606,7 @@ document.addEventListener('input',ev=>{
     else if(f==='pcota'){const pp=form.prods[+t.dataset.i];pp.cota=toNum(t.value);pp.cotaM=true}
     else{form[f]=f==='cota'?toNum(t.value):t.value;if(f==='cota')form.prods.forEach((pp,i)=>{if(!pp.cotaM){pp.cota=form.cota;const x=document.querySelector(`[data-f=pcota][data-i="${i}"]`);if(x)x.value=moneyFmt(form.cota)}})}}
 });
+document.addEventListener('change',ev=>{if(ev.target.id==='compFile'&&ev.target.files[0]){const f=ev.target.files[0];abrirComprovante(f,f.name)}});
 document.addEventListener('focusout',ev=>{
   const t=ev.target;if(!form||!t.dataset||!t.dataset.f)return;
   if(t.dataset.f==='pcota'){const pp=form.prods[+t.dataset.i];if(!toNum(t.value)){pp.cota=form.cota;pp.cotaM=false;toast('Valor vazio ou zero — voltou para o valor do primeiro produto');render()}}
@@ -547,6 +639,12 @@ document.addEventListener('click',ev=>{
   case 'modo':r.modo=el.dataset.v;save();break;
   case 'open':open=open===id?null:id;part();return;
   case 'inc':case 'dec':{const e=ent(id);e.q[i]=Math.max(0,e.q[i]+(a==='inc'?1:-1));save();part();return}
+  case 'adel':if(!confirmBtn(el))return;delete S.alias[el.dataset.v];save();break;
+  case 'lercomp':$('#compFile').value='';$('#compFile').click();return;
+  case 'cshut':if(el.id==='compS'&&ev.target!==el)return;$('#compS').hidden=true;C=null;return;
+  case 'cesc':C.esc=el.dataset.v;C.troca=false;C.manual=true;C.lembrado=false;vComp();return;
+  case 'ctroca':C.troca=true;vComp();setTimeout(()=>{const b=$('#cbusca');if(b)b.focus()},50);return;
+  case 'cok':cConfirma();return;
   case 'qpay':{const e=ent(id);if(!e.q.some(Boolean))e.q=r.prods.map(()=>1);e.ok=true;if(open===id)open=null;save();part();toast(`${e.name} ✅ ${nota(e.q,r.prods)} · ${brl(valor(r,e))}`);return}
   case 'pay':{const e=ent(id);if(!e.q.some(Boolean)){toast('Coloque pelo menos 1 cota');return}e.ok=true;open=null;q='';save();toast(`${e.name} ✅`);render();return}
   case 'unpay':ent(id).ok=false;save();part();return;
@@ -592,6 +690,7 @@ document.addEventListener('click',ev=>{
 {let m='light';try{m=localStorage.getItem(TK)||'light'}catch(x){}tema(m)}
 $('#ver').textContent='v.'+VERSAO_APP.slice(1);
 render();
+if(/[?&]share=1/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(x){}compartilhado()}
 {let seen=null;try{seen=localStorage.getItem('bolao-relampago-tour')}catch(x){}if(!seen)setTimeout(()=>{tTab=tab;tourGo(0)},700)}
 setInterval(()=>{const el=$('#cd');if(el&&S.cur)el.textContent=cd(S.cur)},30000);
 }

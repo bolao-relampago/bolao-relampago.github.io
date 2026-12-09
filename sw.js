@@ -1,6 +1,6 @@
 // Bolão Relâmpago — service worker
 // Ao publicar uma versão nova, troque o número abaixo (v1 → v2 ...).
-const VERSAO = 'relampago-v7';
+const VERSAO = 'relampago-v8';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon-32.png'];
 
 self.addEventListener('install', e => {
@@ -8,11 +8,26 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO && k !== 'relampago-share').map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
   const req = e.request;
+  // Comprovante compartilhado pelo WhatsApp (Compartilhar → Bolão ⚡)
+  if (req.method === 'POST' && new URL(req.url).pathname.endsWith('/share')) {
+    e.respondWith((async () => {
+      try {
+        const fd = await req.formData();
+        const f = fd.get('file');
+        if (f && f.size) {
+          const c = await caches.open('relampago-share');
+          await c.put('./compartilhado', new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-nome': encodeURIComponent(f.name || '') } }));
+        }
+      } catch (x) {}
+      return Response.redirect('./?share=1', 303);
+    })());
+    return;
+  }
   if (req.method !== 'GET') return;
   // Página: tenta a internet primeiro (pega atualizações), sem internet usa a cópia salva
   if (req.mode === 'navigate') {
