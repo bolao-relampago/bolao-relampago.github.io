@@ -330,7 +330,7 @@ function vSheet(){
    <button data-act="hedit">✎ Editar texto do aviso</button>
    <div class="grid2"><button class="btn-main" data-act="copy">Copiar tudo</button><button data-act="copyList">Só a lista</button></div>`;
 }
-const VERSAO_APP='v9';
+const VERSAO_APP='v10';
 let instEv=null;
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(x){return false}};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -474,6 +474,7 @@ function vForm(){
   <div class="grid2" style="margin-top:12px">${f.prods.length>1?'':`<label class="f">Valor da cota (R$)<input data-f="cota" data-money inputmode="numeric" value="${esc(moneyFmt(f.cota))}" placeholder="0,00"></label>`}<label class="f">Encerra às<input data-f="hora" type="time" value="${f.hora}"></label></div>
   <label class="f" style="margin-top:10px">Dia do encerramento<input data-f="prazo" type="date" value="${f.prazo}"></label>
   <div class="row" style="margin-top:14px"><button class="btn-main" data-act="fsave">${S.cur?'Salvar alterações':'Abrir rodada com a lista fixa'}</button>${S.cur?'<button data-act="fcancel" style="width:100%">Cancelar</button>':''}</div>
+  ${S.cur?'<button class="btn-danger" data-act="fdisc" style="width:100%;margin-top:14px">🗑 Descartar esta rodada</button><p class="mute" style="margin:6px 0 0">Apaga a rodada e os pagamentos marcados, sem ir para o Histórico, e volta para a tela de nova rodada. Para guardar, use Encerrar rodada.</p>':''}
   </section>`;
 }
 
@@ -585,6 +586,7 @@ function render(){
 function part(){
   if(tab!=='rodada'||!S.cur||form)return;
   $('#lista').innerHTML=vLista();
+  const oh=document.querySelector('.hero');if(oh){const tmp=document.createElement('div');tmp.innerHTML=vRodada();const nh=tmp.querySelector('.hero');if(nh)oh.replaceWith(nh)}
 }
 const ent=id=>S.cur.e.find(e=>e.id===id);
 const usual=n=>(S.base.find(b=>b.name===n)||{}).usual||1;
@@ -634,6 +636,7 @@ document.addEventListener('click',ev=>{
     if(r){const old=r.prods;r.e.forEach(e=>{e.q=form.prods.map(p=>{const j=old.findIndex(o=>o.n===p.n);return j>=0?e.q[j]:(e.ok?0:1)})});Object.assign(r,{prods:form.prods,cota:form.cota,prazo:form.prazo,hora:form.hora})}
     else S.cur={id:uid(),prods:form.prods,cota:form.cota,prazo:form.prazo,hora:form.hora,modo:'sem',out:[],e:S.base.map(b=>({id:uid(),name:b.name,q:form.prods.map(()=>1),ok:false}))};
     form=null;save();toast('Rodada pronta');break}
+  case 'fdisc':{if(!confirmBtn(el))return;S.cur=null;form=null;open=null;save();toast('Rodada descartada');window.scrollTo({top:0});break}
   case 'fcancel':form=null;break;
   case 'edit':form={prods:r.prods.map((p,i)=>({...p,cota:cotaOf(r,i),cotaM:i>0&&cotaOf(r,i)!==cotaOf(r,0)})),cota:cotaOf(r,0),prazo:r.prazo,hora:r.hora};break;
   case 'close':{if(!confirmBtn(el))return;const pagos=r.e.filter(e=>e.ok);S.hist.push({...r,e:pagos.map(e=>({...e}))});S.cur=null;open=null;save();toast('Rodada encerrada e salva no histórico');break}
